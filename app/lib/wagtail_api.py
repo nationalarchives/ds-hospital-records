@@ -1,21 +1,3 @@
-# query "WAGTAIL_API_URL/notifications" to get the homepage notifications
-"""
-wagtail api /notifications response
-{
-    "global_alert": {
-        "title": text,
-        "message": richtext,
-        "alert_level": text (low, medium, high),
-        "cascade": boolean,
-        "uid": uuid,
-    },
-    "mourning_notice": {
-        "title": text,
-        "message": richtext,
-    },
-}
-"""
-
 import logging
 
 from django.conf import settings
