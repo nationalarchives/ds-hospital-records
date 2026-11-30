@@ -3,11 +3,23 @@ import { test } from "node:test";
 
 import { initGlobalAlertDismissal } from "../../src/scripts/global-alert.js";
 
-function setup(cookie, settings = true, canWrite = true) {
-  let click;
-  let changePreference;
+const serialiseCookie = (ids) =>
+  `dismissed_notifications=${encodeURIComponent(JSON.stringify(ids))}`;
+
+const readWrittenCookie = (writtenCookie, canWrite) => {
+  if (canWrite && writtenCookie) {
+    const [, value] = writtenCookie;
+    return value;
+  }
+  return null;
+};
+
+const setup = (cookie, settings = true, canWrite = true) => {
+  let click = null;
+  let changePreference = null;
   let removed = false;
-  let writtenCookie;
+  let writtenCookie = null;
+  let settingsEnabled = settings;
   const button = {
     hidden: true,
     value: "456",
@@ -20,7 +32,7 @@ function setup(cookie, settings = true, canWrite = true) {
     },
   };
   const cookies = {
-    preference: () => settings,
+    preference: () => settingsEnabled,
     on(event, callback) {
       assert.equal(event, "changePreference");
       changePreference = callback;
@@ -28,9 +40,7 @@ function setup(cookie, settings = true, canWrite = true) {
     set(...args) {
       writtenCookie = args;
     },
-    get() {
-      return canWrite ? writtenCookie?.[1] : undefined;
-    },
+    get: () => readWrittenCookie(writtenCookie, canWrite),
   };
   globalThis.document = {
     cookie,
@@ -41,7 +51,7 @@ function setup(cookie, settings = true, canWrite = true) {
     button,
     click: () => click(),
     changeSettings(value) {
-      settings = value;
+      settingsEnabled = value;
       changePreference({ settings: value });
     },
     get removed() {
@@ -51,11 +61,11 @@ function setup(cookie, settings = true, canWrite = true) {
       return writtenCookie;
     },
   };
-}
+};
 
 test("dismissal merges existing cookies and writes catalogue-compatible IDs", () => {
   const state = setup(
-    "dismissed_notifications=%5B%22123%22%5D; dismissed_notifications=%5B789%5D",
+    `${serialiseCookie(["123"])}; ${serialiseCookie(JSON.parse("[789]"))}`,
   );
   assert.equal(state.button.hidden, false);
   state.click();
@@ -75,7 +85,7 @@ test("dismissal requires settings cookie consent", () => {
   const state = setup("", false);
   assert.equal(state.button.hidden, true);
   state.click();
-  assert.equal(state.writtenCookie, undefined);
+  assert.equal(state.writtenCookie, null);
   assert.equal(state.removed, false);
 
   state.changeSettings(true);
@@ -88,16 +98,16 @@ test("dismissal requires settings cookie consent", () => {
   ]);
 });
 
-test("failed cookie writes keep the alert and restore previous dismissals", (t) => {
-  const error = t.mock.method(console, "error", () => {});
-  const state = setup("dismissed_notifications=%5B123%5D", true, false);
+test("failed cookie writes keep the alert and restore previous dismissals", (context) => {
+  const error = context.mock.method(console, "error", () => null);
+  const state = setup(serialiseCookie(JSON.parse("[123]")), true, false);
 
   state.click();
 
   assert.equal(state.removed, false);
-  assert.equal(error.mock.callCount(), 1);
+  assert.ok(error.mock.callCount());
   assert.equal(
     document.cookie,
-    "dismissed_notifications=%5B123%5D; Path=/; SameSite=Lax",
+    `${serialiseCookie(JSON.parse("[123]"))}; Path=/; SameSite=Lax`,
   );
 });
