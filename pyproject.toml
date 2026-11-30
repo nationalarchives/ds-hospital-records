@@ -1,21 +1,16 @@
 [tool.poetry]
-name = "tna-django-application"
-version = "0.1.0"
-description = ""
-authors = ["Andrew Hosgood <andrew.hosgood@nationalarchives.gov.uk>"]
-readme = "README.md"
-packages = [{include = "app"}]
+package-mode=false
 
 [tool.poetry.dependencies]
-python = "^3.14"
-tna-frontend-jinja = "1.4.0"
-django = "6.1.1"
-psycopg2-binary = "2.9.12"
+python = "~3.15"
+tna-frontend-jinja = "1.7.0"
+django = "6.1.3"
+psycopg2-binary = "2.9.13"
 whitenoise = "6.12.0"
-pymssql = "2.4.1"
-sentry-sdk = "2.68.1"
-nh3 = "0.3.7"
-tna-utilities = "1.9.0"
+pymssql = "2.4.6"
+sentry-sdk = "2.75.0"
+nh3 = "0.3.8"
+tna-utilities = "1.10.0"
 
 [tool.poetry.group.dev]
 optional = true
@@ -24,19 +19,8 @@ optional = true
 requests-mock = "1.12.1"
 pytest-django = "4.14.0"
 
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
-
-[tool.black]
-include = '\.pyi?$'
-
 [tool.pytest.ini_options]
 testpaths = [
     "test",
 ]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
-
-[solver]
-min-release-age = 7
-min-release-age-exclude = "tna-utilities,tna-frontend-jinja"
