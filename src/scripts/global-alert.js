@@ -18,10 +18,7 @@ const parseDismissals = (cookie, dismissed) => {
       throw new Error("Expected a list of notification IDs");
     }
     value.forEach((id) => dismissed.set(String(id), id));
-  } catch (error) {
-    // eslint-disable-next-line no-console -- Report invalid cookies without breaking dismissal.
-    console.warn("Invalid dismissed notifications cookie:", error);
-  }
+  } catch {}
 };
 
 const readDismissals = () => {
