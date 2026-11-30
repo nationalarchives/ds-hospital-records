@@ -18,7 +18,9 @@ const parseDismissals = (cookie, dismissed) => {
       throw new Error("Expected a list of notification IDs");
     }
     value.forEach((id) => dismissed.set(String(id), id));
-  } catch {}
+  } catch {
+    // Ignore malformed cookie values without logging.
+  }
 };
 
 const readDismissals = () => {
