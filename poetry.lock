@@ -874,14 +874,14 @@ doc = ["furo", "sphinx"]
 
 [[package]]
 name = "tna-frontend-jinja"
-version = "1.8.0"
+version = "1.9.0"
 description = "TNA Frontend Jinja templates"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "tna_frontend_jinja-1.8.0-py3-none-any.whl", hash = "sha256:b6aea32b2b76bb830c9d2677a7b8594f76aca49fac0c7cd8d574326233961098"},
-    {file = "tna_frontend_jinja-1.8.0.tar.gz", hash = "sha256:bbf10fcc5495a6982c280326da4ef8b980198e2e74448be1143b27bf4aa5e95c"},
+    {file = "tna_frontend_jinja-1.9.0-py3-none-any.whl", hash = "sha256:78610ffe365af5514bb3d88ab34cb5d6f8bf7edbffbc95262108b21968c40213"},
+    {file = "tna_frontend_jinja-1.9.0.tar.gz", hash = "sha256:f8ed7b045c2af757a3dda1226a49cbe20374a77cbd0b19cf856a1d3604bfcc8c"},
 ]
 
 [package.dependencies]
@@ -958,4 +958,4 @@ brotli = ["brotli"]
 [metadata]
 lock-version = "2.1"
 python-versions = "~3.15"
-content-hash = "3fcdf126cf28a9ad4d048ac5171fae4d920aef7ab6ef724d5a395701898c9d48"
+content-hash = "d60aa11d84599d705ea1eaccaa96dc876feddd31622ca36ae698533b5dc21c70"
