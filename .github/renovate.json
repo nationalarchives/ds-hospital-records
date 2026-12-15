@@ -3,6 +3,12 @@
   "extends": ["github>nationalarchives/renovate-config"],
   "packageRules": [
     {
+      "matchPackageNames": ["tna-frontend-jinja", "tna-frontend"],
+      "matchUpdateTypes": ["major", "minor"],
+      "groupName": "TNA frontend",
+      "minimumReleaseAge": "0 days"
+    },
+    {
       "matchManagers": ["npm"],
       "matchPackageNames": ["@nationalarchives/*"],
       "minimumReleaseAge": "0 days"
