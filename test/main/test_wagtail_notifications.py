@@ -1,6 +1,7 @@
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import requests
+import requests_mock
 from django.core.cache import cache
 from django.template import engines
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
@@ -22,50 +23,69 @@ class WagtailNotificationsTestCase(SimpleTestCase):
         cache.delete(WAGTAIL_NOTIFICATIONS_CACHE_KEY)
         self.addCleanup(cache.delete, WAGTAIL_NOTIFICATIONS_CACHE_KEY)
 
-    @patch("app.lib.wagtail_api.get")
-    def test_fetches_and_caches_notifications(self, get):
-        get.return_value.json.return_value = {"global_alert": {"title": "Alert"}}
+    def test_fetches_and_caches_notifications(self):
+        data = {"global_alert": {"title": "Alert"}}
+        with requests_mock.Mocker() as mock:
+            endpoint = mock.get(
+                "https://wagtail.example/api/notifications",
+                json={"results": data},
+            )
 
-        notifications = get_wagtail_api_notifications()
-        self.assertEqual(notifications, {"global_alert": {"title": "Alert"}})
-        self.assertEqual(get_wagtail_api_notifications(), notifications)
-        get.assert_called_once_with(
-            "https://wagtail.example/api/globals/notifications",
-            headers={"Authorization": "Token test-key"},
-            timeout=5,
-        )
+            self.assertEqual(get_wagtail_api_notifications(), data)
+            self.assertEqual(get_wagtail_api_notifications(), data)
+            self.assertEqual(endpoint.call_count, 1)
+            self.assertEqual(
+                endpoint.last_request.headers["Authorization"], "Token test-key"
+            )
 
-    @patch("app.lib.wagtail_api.get")
-    def test_empty_response_is_cached(self, get):
-        get.return_value.json.return_value = {}
+    def test_empty_response_is_cached(self):
+        with requests_mock.Mocker() as mock:
+            endpoint = mock.get(
+                "https://wagtail.example/api/notifications", json={"results": {}}
+            )
+            self.assertEqual(get_wagtail_api_notifications(), {})
+            self.assertEqual(get_wagtail_api_notifications(), {})
+            self.assertEqual(endpoint.call_count, 1)
 
-        self.assertEqual(get_wagtail_api_notifications(), {})
-        self.assertEqual(get_wagtail_api_notifications(), {})
-        get.assert_called_once()
+    def test_api_errors_are_logged_and_do_not_break_rendering(self):
+        url = "https://wagtail.example/api/notifications"
+        for response in (
+            {"exc": requests.Timeout("timeout")},
+            {"status_code": 500},
+            {"text": "invalid JSON"},
+        ):
+            with self.subTest(response=response), requests_mock.Mocker() as mock:
+                mock.get(url, **response)
+                with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
+                    self.assertIsNone(get_wagtail_api_notifications())
 
-    @patch("app.lib.wagtail_api.get")
-    def test_api_errors_are_logged_and_do_not_break_rendering(self, get):
-        get.side_effect = requests.Timeout("timeout")
-        with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
-            self.assertIsNone(get_wagtail_api_notifications())
-
-        get.side_effect = None
-        get.return_value = Mock()
-        get.return_value.raise_for_status.side_effect = requests.HTTPError("bad status")
-        with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
-            self.assertIsNone(get_wagtail_api_notifications())
-
-        get.return_value.raise_for_status.side_effect = None
-        get.return_value.json.side_effect = ValueError("invalid JSON")
-        with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
-            self.assertIsNone(get_wagtail_api_notifications())
+    def test_api_failure_is_not_cached(self):
+        with requests_mock.Mocker() as mock:
+            mock.get(
+                "https://wagtail.example/api/notifications",
+                [{"status_code": 500}, {"json": {"results": {"global_alert": {}}}}],
+            )
+            with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
+                self.assertIsNone(get_wagtail_api_notifications())
+            self.assertEqual(get_wagtail_api_notifications(), {"global_alert": {}})
 
     @override_settings(WAGTAIL_API_KEY="")
-    @patch("app.lib.wagtail_api.get")
-    def test_missing_configuration_is_logged(self, get):
-        with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
-            self.assertIsNone(get_wagtail_api_notifications())
-        get.assert_not_called()
+    def test_missing_configuration_is_logged(self):
+        with requests_mock.Mocker() as mock:
+            with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
+                self.assertIsNone(get_wagtail_api_notifications())
+            self.assertFalse(mock.called)
+
+    def test_client_results_are_available_in_jinja_templates(self):
+        template = engines["jinja2"].from_string(
+            "{{ wagtail_notifications.global_alert.title }}"
+        )
+        with requests_mock.Mocker() as mock:
+            mock.get(
+                "https://wagtail.example/api/notifications",
+                json={"results": {"global_alert": {"title": "Alert"}}},
+            )
+            self.assertEqual(template.render({}, RequestFactory().get("/")), "Alert")
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
     def test_notifications_are_available_in_jinja_templates(self, get_notifications):
