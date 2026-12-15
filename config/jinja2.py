@@ -3,7 +3,6 @@ import re
 from datetime import UTC, datetime
 from urllib.parse import quote_plus
 
-import nh3
 from django import template
 from django.conf import settings
 from django.templatetags.static import StaticNode
@@ -11,6 +10,7 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from jinja2 import Environment
 from markupsafe import Markup
+from tna_utilities.content import tna_html
 
 from app.lib.constants import ABBR_PATTERNS
 
@@ -49,10 +49,6 @@ def slugify(s):
 
 def url_encode(s):
     return quote_plus(s)
-
-
-def tna_html(value):
-    return Markup(nh3.clean(value))
 
 
 def now_iso_8601():

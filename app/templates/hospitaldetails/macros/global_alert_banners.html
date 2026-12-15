@@ -9,7 +9,7 @@
       <section class="etna-mourning-notice tna-accent-black tna-background-accent tna-aside tna-aside--tight">
         <h2 class="tna-heading-s">{{ mourning_notice.title }}</h2>
         <div class="etna-mourning-notice__body">
-          {{ mourning_notice.message | tna_html }}
+          {{ mourning_notice.message | tna_html | safe }}
         </div>
       </section>
       {%- endif %}
@@ -17,7 +17,7 @@
       {{ tnaNotificationBanner({
         'id': 'global-alert',
         'heading': global_alert.title,
-        'html': global_alert.message | tna_html,
+        'html': global_alert.message | tna_html | safe,
         'level': global_alert.alert_level if global_alert.alert_level in ['high', 'medium', 'low'] else '',
         'classes': 'tna-background-base',
         'dismiss': {

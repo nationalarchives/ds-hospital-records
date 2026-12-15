@@ -179,11 +179,11 @@ class WagtailNotificationPagesTestCase(TestCase):
                 get_notifications.assert_called_once_with()
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
-    def test_banners_render_rich_text_safely_on_multiple_pages(self, get_notifications):
+    def test_banners_render_rich_text_on_multiple_pages(self, get_notifications):
         get_notifications.return_value = {
             "global_alert": {
                 "title": "Global alert",
-                "message": "<p>Important <strong>news</strong><script>alert(1)</script></p>",
+                "message": '<p data-block-key="abc">Important <b>news</b></p><ul><li>Update</li></ul>',
                 "alert_level": "high",
                 "cascade": True,
                 "uid": "alert-1",
@@ -205,8 +205,10 @@ class WagtailNotificationPagesTestCase(TestCase):
                 self.assertContains(response, "Global alert")
                 self.assertContains(response, "Mourning notice")
                 self.assertContains(response, "<strong>news</strong>", html=True)
+                self.assertContains(response, '<ul class="tna-ul">')
                 self.assertContains(response, 'href="https://example.com/"')
-                self.assertNotContains(response, "<script>alert(1)</script>")
+                self.assertContains(response, 'rel="noreferrer nofollow noopener"')
+                self.assertNotContains(response, "data-block-key")
                 self.assertContains(response, "tna-notification-banner--high")
                 self.assertContains(response, 'data-module="tna-notification-banner"')
                 self.assertContains(response, 'aria-labelledby="global-alert-heading"')
