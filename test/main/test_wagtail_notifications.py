@@ -120,15 +120,39 @@ class WagtailNotificationPagesTestCase(TestCase):
             content.index("Back to search results"), content.index("Mourning notice")
         )
         self.assertLess(content.index("Mourning notice"), content.index("Global alert"))
+        self.assertIn("tna-notification-banner--high", content)
+        self.assertIn('value="123"', content)
         self.assertLess(
             content.index("Global alert"), content.index(">Example Hospital</h1>")
         )
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
+    def test_notification_levels(self, get_notifications):
+        alert = {
+            "title": "Global alert",
+            "message": "<p>Message</p>",
+            "cascade": True,
+            "uid": 123,
+        }
+        get_notifications.return_value = {"global_alert": alert}
+
+        for level in ("low", "medium", "high"):
+            with self.subTest(level=level):
+                alert["alert_level"] = level
+                response = self.client.get(reverse("main:index"))
+                self.assertContains(response, f"tna-notification-banner--{level}")
+                self.assertContains(response, 'value="123"')
+
+    @patch("app.lib.context_processors.get_wagtail_api_notifications")
     def test_processor_runs_for_main_and_search_pages(self, get_notifications):
         get_notifications.return_value = {"global_alert": {"title": "Alert"}}
 
-        for route in ("main:index", "hospitaldetails:search"):
+        for route in (
+            "main:index",
+            "main:cookies",
+            "hospitaldetails:home_page",
+            "hospitaldetails:search",
+        ):
             with self.subTest(route=route):
                 get_notifications.reset_mock()
                 self.assertEqual(self.client.get(reverse(route)).status_code, 200)
@@ -150,7 +174,12 @@ class WagtailNotificationPagesTestCase(TestCase):
             },
         }
 
-        for route in ("main:index", "hospitaldetails:search"):
+        for route in (
+            "main:index",
+            "main:cookies",
+            "hospitaldetails:home_page",
+            "hospitaldetails:search",
+        ):
             with self.subTest(route=route):
                 response = self.client.get(reverse(route))
                 self.assertContains(response, "Global alert")
@@ -158,7 +187,10 @@ class WagtailNotificationPagesTestCase(TestCase):
                 self.assertContains(response, "<strong>news</strong>", html=True)
                 self.assertContains(response, 'href="https://example.com/"')
                 self.assertNotContains(response, "<script>alert(1)</script>")
-                self.assertContains(response, "etna-global-alert--high")
+                self.assertContains(response, "tna-notification-banner--high")
+                self.assertContains(response, 'data-module="tna-notification-banner"')
+                self.assertContains(response, 'aria-labelledby="global-alert-heading"')
+                self.assertContains(response, "tna-notification-banner__dismiss")
                 self.assertContains(response, 'value="alert-1"')
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")

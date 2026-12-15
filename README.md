@@ -69,12 +69,6 @@ In addition to the [base Docker image variables](https://github.com/nationalarch
 | `MSSQL_USER`                | The MSSQL username (for data migration)                     | _none_                                                    |
 | `MSSQL_PASSWORD`            | The MSSQL password (for data migration)                     | _none_                                                    |
 
-Wagtail notifications are available as `wagtail_notifications` in Jinja templates
-rendered with a request. API errors or missing configuration are logged and leave
-the value as `None`. Dismissed alerts are stored in a session cookie when settings
-cookies are enabled. To share dismissals with catalogue, both applications must use
-the same `COOKIE_DOMAIN`; catalogue currently expects numeric notification IDs.
-
 ## Data Migration
 
 This project includes a management command to migrate hospital records data from a legacy MSSQL database to PostgreSQL.
