@@ -27,8 +27,8 @@ class WagtailNotificationsTestCase(SimpleTestCase):
         data = {"global_alert": {"title": "Alert"}}
         with requests_mock.Mocker() as mock:
             endpoint = mock.get(
-                "https://wagtail.example/api/notifications",
-                json={"results": data},
+                "https://wagtail.example/api/globals/notifications",
+                json=data,
             )
 
             self.assertEqual(get_wagtail_api_notifications(), data)
@@ -41,14 +41,14 @@ class WagtailNotificationsTestCase(SimpleTestCase):
     def test_empty_response_is_cached(self):
         with requests_mock.Mocker() as mock:
             endpoint = mock.get(
-                "https://wagtail.example/api/notifications", json={"results": {}}
+                "https://wagtail.example/api/globals/notifications", json={}
             )
             self.assertEqual(get_wagtail_api_notifications(), {})
             self.assertEqual(get_wagtail_api_notifications(), {})
             self.assertEqual(endpoint.call_count, 1)
 
     def test_api_errors_are_logged_and_do_not_break_rendering(self):
-        url = "https://wagtail.example/api/notifications"
+        url = "https://wagtail.example/api/globals/notifications"
         for response in (
             {"exc": requests.Timeout("timeout")},
             {"status_code": 500},
@@ -62,19 +62,29 @@ class WagtailNotificationsTestCase(SimpleTestCase):
     def test_api_failure_is_not_cached(self):
         with requests_mock.Mocker() as mock:
             mock.get(
-                "https://wagtail.example/api/notifications",
-                [{"status_code": 500}, {"json": {"results": {"global_alert": {}}}}],
+                "https://wagtail.example/api/globals/notifications",
+                [{"status_code": 500}, {"json": {"global_alert": {}}}],
             )
             with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
                 self.assertIsNone(get_wagtail_api_notifications())
             self.assertEqual(get_wagtail_api_notifications(), {"global_alert": {}})
 
-    @override_settings(WAGTAIL_API_KEY="")
+    @override_settings(WAGTAIL_API_URL="")
     def test_missing_configuration_is_logged(self):
         with requests_mock.Mocker() as mock:
             with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
                 self.assertIsNone(get_wagtail_api_notifications())
             self.assertFalse(mock.called)
+
+    @override_settings(WAGTAIL_API_KEY="")
+    def test_api_key_is_optional(self):
+        with requests_mock.Mocker() as mock:
+            endpoint = mock.get(
+                "https://wagtail.example/api/globals/notifications",
+                json={"global_alert": None},
+            )
+            self.assertEqual(get_wagtail_api_notifications(), {"global_alert": None})
+            self.assertNotIn("Authorization", endpoint.last_request.headers)
 
     def test_client_results_are_available_in_jinja_templates(self):
         template = engines["jinja2"].from_string(
@@ -82,8 +92,8 @@ class WagtailNotificationsTestCase(SimpleTestCase):
         )
         with requests_mock.Mocker() as mock:
             mock.get(
-                "https://wagtail.example/api/notifications",
-                json={"results": {"global_alert": {"title": "Alert"}}},
+                "https://wagtail.example/api/globals/notifications",
+                json={"global_alert": {"title": "Alert"}},
             )
             self.assertEqual(template.render({}, RequestFactory().get("/")), "Alert")
 
