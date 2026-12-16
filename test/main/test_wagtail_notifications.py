@@ -55,19 +55,26 @@ class WagtailNotificationsTestCase(SimpleTestCase):
             {"text": "invalid JSON"},
         ):
             with self.subTest(response=response), requests_mock.Mocker() as mock:
+                cache.delete(WAGTAIL_NOTIFICATIONS_CACHE_KEY)
                 mock.get(url, **response)
                 with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
                     self.assertIsNone(get_wagtail_api_notifications())
 
-    def test_api_failure_is_not_cached(self):
+    def test_api_failure_is_cached_briefly_and_retried(self):
         with requests_mock.Mocker() as mock:
-            mock.get(
+            endpoint = mock.get(
                 "https://wagtail.example/api/globals/notifications",
                 [{"status_code": 500}, {"json": {"global_alert": {}}}],
             )
             with self.assertLogs("app.lib.wagtail_api", level="ERROR"):
                 self.assertIsNone(get_wagtail_api_notifications())
+            self.assertIsNone(get_wagtail_api_notifications())
+            self.assertEqual(endpoint.call_count, 1)
+
+            cache.touch(WAGTAIL_NOTIFICATIONS_CACHE_KEY, timeout=0)
             self.assertEqual(get_wagtail_api_notifications(), {"global_alert": {}})
+            self.assertEqual(get_wagtail_api_notifications(), {"global_alert": {}})
+            self.assertEqual(endpoint.call_count, 2)
 
     @override_settings(WAGTAIL_API_URL="")
     def test_missing_configuration_is_logged(self):
