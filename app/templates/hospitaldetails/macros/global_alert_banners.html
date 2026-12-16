@@ -1,19 +1,10 @@
 {%- from 'components/notification-banner/macro.html' import tnaNotificationBanner -%}
 
-{% macro global_alert_banners(global_alert, mourning_notice, dismissed_notifications, padding_top, padding_bottom) %}
+{% macro global_alert_banners(global_alert, dismissed_notifications, padding_top, padding_bottom) %}
   {% set alert_uid = global_alert.uid | string if global_alert else '' %}
-  {%- if (global_alert and global_alert.cascade and alert_uid not in dismissed_notifications) or mourning_notice %}
+  {%- if global_alert and global_alert.cascade and alert_uid not in dismissed_notifications %}
   <div class="etna-global-alert-wrapper tna-container{%- if padding_top %} tna-!--padding-top-{{ padding_top }}{%- endif %}{%- if padding_bottom %} tna-!--padding-bottom-{{ padding_bottom }}{%- endif %} tna-!--hide-on-print">
     <div class="tna-column tna-column--width-2-3 tna-column--width-5-6-medium tna-column--full-small tna-column--full-tiny">
-      {%- if mourning_notice %}
-      <section class="etna-mourning-notice tna-accent-black tna-background-accent tna-aside tna-aside--tight">
-        <h2 class="tna-heading-s">{{ mourning_notice.title }}</h2>
-        <div class="etna-mourning-notice__body">
-          {{ mourning_notice.message | tna_html | safe }}
-        </div>
-      </section>
-      {%- endif %}
-      {%- if global_alert and global_alert.cascade and alert_uid not in dismissed_notifications %}
       {{ tnaNotificationBanner({
         'id': 'global-alert',
         'heading': global_alert.title,
@@ -24,7 +15,6 @@
           'notificationId': alert_uid
         }
       }) }}
-      {%- endif %}
     </div>
   </div>
   {%- endif %}

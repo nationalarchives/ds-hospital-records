@@ -125,7 +125,6 @@ class WagtailNotificationPagesTestCase(TestCase):
                 "cascade": True,
                 "uid": 123,
             },
-            "mourning_notice": {"title": "Mourning notice", "message": "<p>Notice</p>"},
         }
 
         response = self.client.get(
@@ -137,9 +136,8 @@ class WagtailNotificationPagesTestCase(TestCase):
         self.assertEqual(content.count("Back to search results"), 1)
         self.assertIn("?q=general&amp;page=2", content)
         self.assertLess(
-            content.index("Back to search results"), content.index("Mourning notice")
+            content.index("Back to search results"), content.index("Global alert")
         )
-        self.assertLess(content.index("Mourning notice"), content.index("Global alert"))
         self.assertIn("tna-notification-banner--high", content)
         self.assertIn('value="123"', content)
         self.assertLess(
@@ -183,14 +181,10 @@ class WagtailNotificationPagesTestCase(TestCase):
         get_notifications.return_value = {
             "global_alert": {
                 "title": "Global alert",
-                "message": '<p data-block-key="abc">Important <b>news</b></p><ul><li>Update</li></ul>',
+                "message": '<p data-block-key="abc">Important <b>news</b> <a href="https://example.com/">information</a></p><ul><li>Update</li></ul>',
                 "alert_level": "high",
                 "cascade": True,
                 "uid": "alert-1",
-            },
-            "mourning_notice": {
-                "title": "Mourning notice",
-                "message": '<p>More <a href="https://example.com/">information</a></p>',
             },
         }
 
@@ -203,7 +197,6 @@ class WagtailNotificationPagesTestCase(TestCase):
             with self.subTest(route=route):
                 response = self.client.get(reverse(route))
                 self.assertContains(response, "Global alert")
-                self.assertContains(response, "Mourning notice")
                 self.assertContains(response, "<strong>news</strong>", html=True)
                 self.assertContains(response, '<ul class="tna-ul">')
                 self.assertContains(response, 'href="https://example.com/"')
@@ -216,9 +209,7 @@ class WagtailNotificationPagesTestCase(TestCase):
                 self.assertContains(response, 'value="alert-1"')
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
-    def test_dismissed_or_non_cascading_alert_does_not_hide_mourning_notice(
-        self, get_notifications
-    ):
+    def test_dismissed_or_non_cascading_alert_is_not_rendered(self, get_notifications):
         alert = {
             "title": "Global alert",
             "message": "<p>Message</p>",
@@ -226,31 +217,31 @@ class WagtailNotificationPagesTestCase(TestCase):
             "cascade": True,
             "uid": "alert-1",
         }
-        get_notifications.return_value = {
-            "global_alert": alert,
-            "mourning_notice": {"title": "Mourning notice", "message": "<p>Notice</p>"},
-        }
+        get_notifications.return_value = {"global_alert": alert}
         self.client.cookies["dismissed_notifications"] = "%5B%22alert-1%22%5D"
         response = self.client.get(reverse("main:index"))
         self.assertNotContains(response, "Global alert")
-        self.assertContains(response, "Mourning notice")
 
         alert["uid"] = 12345
-        self.client.cookies["dismissed_notifications"] = "%5B12345%5D"
-        response = self.client.get(reverse("main:index"))
-        self.assertNotContains(response, "Global alert")
-        self.assertContains(response, "Mourning notice")
-
-        self.client.cookies["dismissed_notifications"] = "%5B%2212345%22%5D"
-        response = self.client.get(reverse("main:index"))
-        self.assertNotContains(response, "Global alert")
-        self.assertContains(response, "Mourning notice")
+        for cookie in ("%5B12345%5D", "%5B%2212345%22%5D"):
+            with self.subTest(cookie=cookie):
+                self.client.cookies["dismissed_notifications"] = cookie
+                response = self.client.get(reverse("main:index"))
+                self.assertNotContains(response, "Global alert")
 
         del self.client.cookies["dismissed_notifications"]
         alert["cascade"] = False
         response = self.client.get(reverse("main:index"))
         self.assertNotContains(response, "Global alert")
-        self.assertContains(response, "Mourning notice")
+
+    @patch("app.lib.context_processors.get_wagtail_api_notifications")
+    def test_mourning_notice_is_not_rendered(self, get_notifications):
+        get_notifications.return_value = {
+            "mourning_notice": {"title": "Mourning notice", "message": "<p>Notice</p>"}
+        }
+        response = self.client.get(reverse("main:index"))
+        self.assertNotContains(response, "Mourning notice")
+        self.assertNotContains(response, "etna-global-alert-wrapper")
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
     def test_missing_notifications_and_invalid_cookie_do_not_break_pages(
