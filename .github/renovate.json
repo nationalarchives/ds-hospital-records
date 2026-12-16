@@ -4,9 +4,10 @@
   "packageRules": [
     {
       "matchPackageNames": ["tna-frontend-jinja", "tna-frontend"],
-      "matchUpdateTypes": ["major", "minor"],
+      "matchUpdateTypes": ["minor"],
       "groupName": "TNA frontend",
-      "minimumReleaseAge": "0 days"
+      "minimumReleaseAge": "0 days",
+      "automerge": true
     },
     {
       "matchManagers": ["npm"],
