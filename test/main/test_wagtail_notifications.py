@@ -9,7 +9,6 @@ from django.urls import reverse
 
 from app.hospitaldetails.models import Hospital
 from app.lib.constants import WAGTAIL_NOTIFICATIONS_CACHE_KEY
-from app.lib.context_processors import wagtail_notifications
 from app.lib.wagtail_api import get_wagtail_api_notifications
 
 
@@ -114,19 +113,6 @@ class WagtailNotificationsTestCase(SimpleTestCase):
         self.assertEqual(template.render({}, RequestFactory().get("/")), "Alert")
         get_notifications.assert_called_once_with()
 
-    @patch("app.lib.context_processors.get_wagtail_api_notifications")
-    def test_reads_both_legacy_and_shared_cookies(self, get_notifications):
-        request = RequestFactory().get(
-            "/",
-            HTTP_COOKIE=(
-                "dismissed_notifications=%5B%22123%22%5D; "
-                "dismissed_notifications=%5B456%5D"
-            ),
-        )
-        self.assertEqual(
-            wagtail_notifications(request)["dismissed_notifications"], ["123", "456"]
-        )
-
 
 class WagtailNotificationPagesTestCase(TestCase):
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
@@ -226,7 +212,9 @@ class WagtailNotificationPagesTestCase(TestCase):
                 self.assertContains(response, 'value="alert-1"')
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
-    def test_dismissed_or_non_cascading_alert_is_not_rendered(self, get_notifications):
+    def test_dismissed_alert_is_rendered_for_client_side_dismissal(
+        self, get_notifications
+    ):
         alert = {
             "title": "Global alert",
             "message": "<p>Message</p>",
@@ -237,17 +225,15 @@ class WagtailNotificationPagesTestCase(TestCase):
         get_notifications.return_value = {"global_alert": alert}
         self.client.cookies["dismissed_notifications"] = "%5B%22alert-1%22%5D"
         response = self.client.get(reverse("main:index"))
-        self.assertNotContains(response, "Global alert")
+        self.assertContains(response, "Global alert")
+        self.assertContains(response, 'data-module="tna-notification-banner"')
+        self.assertContains(response, 'value="alert-1"')
 
-        alert["uid"] = 12345
-        for cookie in ("%5B12345%5D", "%5B%2212345%22%5D"):
-            with self.subTest(cookie=cookie):
-                self.client.cookies["dismissed_notifications"] = cookie
-                response = self.client.get(reverse("main:index"))
-                self.assertNotContains(response, "Global alert")
-
-        del self.client.cookies["dismissed_notifications"]
-        alert["cascade"] = False
+    @patch("app.lib.context_processors.get_wagtail_api_notifications")
+    def test_non_cascading_alert_is_not_rendered(self, get_notifications):
+        get_notifications.return_value = {
+            "global_alert": {"title": "Global alert", "cascade": False}
+        }
         response = self.client.get(reverse("main:index"))
         self.assertNotContains(response, "Global alert")
 
@@ -261,11 +247,7 @@ class WagtailNotificationPagesTestCase(TestCase):
         self.assertNotContains(response, "etna-global-alert-wrapper")
 
     @patch("app.lib.context_processors.get_wagtail_api_notifications")
-    def test_missing_notifications_and_invalid_cookie_do_not_break_pages(
-        self, get_notifications
-    ):
+    def test_missing_notifications_do_not_break_pages(self, get_notifications):
         get_notifications.return_value = None
-        self.client.cookies["dismissed_notifications"] = "%7Bbad-json"
-        with self.assertLogs("app.lib.context_processors", level="WARNING"):
-            response = self.client.get(reverse("main:index"))
+        response = self.client.get(reverse("main:index"))
         self.assertEqual(response.status_code, 200)

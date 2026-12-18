@@ -1,8 +1,7 @@
 {%- from 'components/notification-banner/macro.html' import tnaNotificationBanner -%}
 
-{% macro global_alert_banners(global_alert, dismissed_notifications, padding_top, padding_bottom) %}
-  {% set alert_uid = global_alert.uid | string if global_alert else '' %}
-  {%- if global_alert and global_alert.cascade and alert_uid not in dismissed_notifications %}
+{% macro global_alert_banners(global_alert, padding_top, padding_bottom) %}
+  {%- if global_alert and global_alert.cascade %}
   <div class="etna-global-alert-wrapper tna-container{%- if padding_top %} tna-!--padding-top-{{ padding_top }}{%- endif %}{%- if padding_bottom %} tna-!--padding-bottom-{{ padding_bottom }}{%- endif %} tna-!--hide-on-print">
     <div class="tna-column tna-column--width-2-3 tna-column--width-5-6-medium tna-column--full-small tna-column--full-tiny">
       {{ tnaNotificationBanner({
@@ -12,7 +11,7 @@
         'level': global_alert.alert_level if global_alert.alert_level in ['high', 'medium', 'low'] else '',
         'classes': 'tna-background-base',
         'dismiss': {
-          'notificationId': alert_uid
+          'notificationId': global_alert.uid
         }
       }) }}
     </div>

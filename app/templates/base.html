@@ -102,7 +102,7 @@
     </div>
   {% endif %}
   {% if wagtail_notifications %}
-    {{ global_alert_banners(wagtail_notifications.global_alert, dismissed_notifications) }}
+    {{ global_alert_banners(wagtail_notifications.global_alert) }}
   {% endif %}
 {% endblock beforeContent %}
 
