@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from jinja2 import Environment
 from markupsafe import Markup
+from tna_utilities.content import tna_html
 
 from app.lib.constants import ABBR_PATTERNS
 
@@ -134,6 +135,7 @@ def environment(**options):
             "linebreaksdl": linebreaksdl,
             "abbr": abbr,
             "url_encode": url_encode,
+            "tna_html": tna_html,
         }
     )
     return env

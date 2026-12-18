@@ -1,0 +1,20 @@
+{%- from 'components/notification-banner/macro.html' import tnaNotificationBanner -%}
+
+{% macro global_alert_banners(global_alert, padding_top, padding_bottom) %}
+  {%- if global_alert and global_alert.cascade %}
+  <div class="etna-global-alert-wrapper tna-container{%- if padding_top %} tna-!--padding-top-{{ padding_top }}{%- endif %}{%- if padding_bottom %} tna-!--padding-bottom-{{ padding_bottom }}{%- endif %} tna-!--hide-on-print">
+    <div class="tna-column tna-column--width-2-3 tna-column--width-5-6-medium tna-column--full-small tna-column--full-tiny">
+      {{ tnaNotificationBanner({
+        'id': 'global-alert',
+        'heading': global_alert.title,
+        'html': global_alert.message | tna_html | safe,
+        'level': global_alert.alert_level if global_alert.alert_level in ['high', 'medium', 'low'] else '',
+        'classes': 'tna-background-base',
+        'dismiss': {
+          'notificationId': global_alert.uid
+        }
+      }) }}
+    </div>
+  </div>
+  {%- endif %}
+{% endmacro %}
